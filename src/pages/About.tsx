@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { FileText } from 'lucide-react'
+import { FileText, GitPullRequest } from 'lucide-react'
 import PageTransition from '../components/PageTransition'
 import WebMark from '../components/WebMark'
 import { about } from '../../content/about'
@@ -96,6 +96,31 @@ export default function About() {
             ))}
           </ul>
         </div>
+      </section>
+
+      <section aria-labelledby="opensource" className="mx-auto mt-12 max-w-7xl px-4 md:px-8">
+        <h2 id="opensource" className="sr-only">Open source</h2>
+        {about.openSource.map((o) => (
+          <div key={o.link} className="panel panel-web grid gap-8 p-6 md:grid-cols-[1fr_2fr] md:p-10">
+            <div>
+              <span className="caption-box -rotate-1">Open source</span>
+              <h3 className="font-display misprint mt-5 text-5xl">{o.project}</h3>
+              <p className="mt-2 font-semibold">{o.what}</p>
+              <p className="text-paper-dim">{o.period}</p>
+              <a href={o.link} target="_blank" rel="noreferrer" className="btn btn-hero sense mt-5">
+                <GitPullRequest size={18} aria-hidden /> {o.linkLabel}
+              </a>
+            </div>
+            <ul className="space-y-4">
+              {o.points.map((pt) => (
+                <li key={pt} className="relative pl-7 leading-relaxed">
+                  <WebMark className="absolute left-0 top-1 h-4 w-4 text-hero" strokeWidth={6} />
+                  {pt}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </section>
 
       <section className="mx-auto mt-28 max-w-4xl px-4 text-center md:px-8">

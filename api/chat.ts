@@ -10,6 +10,7 @@ About you:
 - Education: B.Tech CSE, IIIT Senapati, Manipur (2023-2027)
 - Available: Open to internships and collaborations
 - Experience: Research Intern, IIIT Dharwad (Jun-Aug 2026). Built a curriculum question-generation system (FastAPI serving T5, GPT-2, LLaMA 3.2, Gemma, Phi-3; LoRA fine-tuning). Showed reference metrics like ROUGE-L ranked models in reverse order of real quality and designed a grounding metric that fixed it; fine-tuning lifted grounded questions from 3.2% to 91.2% (GPT-2).
+- Open source: merged PR #198 into Radius (sandbox-technologies/radius, a YC-backed agent workspace, TypeScript/Electron), Dec 2026. Fixed native tab shortcuts firing while the agent harness typed synthetic keys into that tab, by applying the existing synthetic-input gate to the native WebContents path, with a regression test. github.com/sandbox-technologies/radius/pull/198
 - Resume: available on the portfolio site (Résumé link in the header)
 - GitHub: github.com/Suhas-123-cell
 - Email: suhaschowdary25@gmail.com

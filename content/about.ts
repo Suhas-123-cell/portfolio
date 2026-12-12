@@ -18,6 +18,19 @@ export const about = {
       'Fine-tuning lifted the grounded-question rate from 3.2% to 91.2% for GPT-2 and from 58.9% to 86.4% for Phi-3, across 1,400 generated questions.',
     ],
   },
+  openSource: [
+    {
+      project: 'Radius',
+      what: 'YC-backed agent workspace (TypeScript, Electron)',
+      period: 'Dec 2026',
+      link: 'https://github.com/sandbox-technologies/radius/pull/198',
+      linkLabel: 'PR #198, merged',
+      points: [
+        'Found a bug where native tab shortcuts fired while the agent harness was typing synthetic keys into that tab, so a keystroke meant for the page could trigger an app shortcut.',
+        'Applied the existing synthetic-input gate to the native WebContents path and added a regression test that fails on main; the maintainer reviewed and merged it.',
+      ],
+    },
+  ],
   // Origin story, told as comic captions.
   origin: [
     {
