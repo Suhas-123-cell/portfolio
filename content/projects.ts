@@ -31,15 +31,15 @@ export const projects: Project[] = [
     description:
       'An offline-first security gateway for tool-using AI agents. Every MCP tool call is judged ALLOW, REVIEW or BLOCK before any side effect happens, through hooks for Claude Code, Codex CLI, Cursor and Gemini CLI plus a transparent MCP proxy.',
     highlights: [
-      'On 220 held-out MSB attacks against live MCP servers, executed harm fell from 58.5% to 0.0%',
-      'A trivial baseline also hit 0%, so I measured the real gain: 0 harmful calls left for human review, against 47 for the baseline',
+      'On MCP Security Bench (220 cases against live MCP servers, drawn from the attack templates the rules were tuned on), executed harm fell from 15-59% to 0.0% across three local agent models',
+      'A trivial baseline also hit 0%, so I measured the real gain and its cost: no harmful call left waiting for human review (the baseline left up to 19% of cases there), for 8 to 14 points of task completion',
       'Deterministic policy with reason codes, tool-poisoning and rug-pull detection, and output taint tracking that blocks attacker-supplied arguments',
       'Human approval is bound to the exact call and expires; negative results are documented too (an injection classifier flagged 24% of benign text)',
     ],
     tags: ['Python', 'MCP', 'FastAPI', 'SQLite', 'Agent security'],
     repo: 'https://github.com/Suhas-123-cell/IntentShield',
     image: '/images/intentshield.png',
-    stat: { value: '58.5% → 0%', label: 'harmful tool calls executed' },
+    stat: { value: '15-59% → 0%', label: 'harmful tool calls executed' },
     featured: true,
     period: 'Sep 2026 - now',
   },
