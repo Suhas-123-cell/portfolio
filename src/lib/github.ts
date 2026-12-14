@@ -11,19 +11,23 @@ export type Repo = {
   homepage: string | null
 }
 
+// Public repos that shouldn't be listed on the site (take-home solutions the company asked not to publicise).
+const HIDDEN = new Set(['agentic-universe-sde-assignment'])
+const shown = (repos: Repo[]) => repos.filter((r) => !HIDDEN.has(r.name))
+
 const KEY = 'gh-repos'
 const TTL = 10 * 60 * 1000
 
 /** Repos from the build-time snapshot, refreshed live from the GitHub API when it answers. */
 export function useRepos() {
-  const [repos, setRepos] = useState<Repo[]>(snapshot.repos)
+  const [repos, setRepos] = useState<Repo[]>(() => shown(snapshot.repos))
   const [live, setLive] = useState(false)
 
   useEffect(() => {
     try {
       const cached = JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as { at: number; repos: Repo[] } | null
       if (cached && Date.now() - cached.at < TTL) {
-        setRepos(cached.repos)
+        setRepos(shown(cached.repos))
         setLive(true)
         return
       }
@@ -46,7 +50,7 @@ export function useRepos() {
             pushedAt: r.pushed_at as string,
             homepage: (r.homepage as string | null) || null,
           }))
-        setRepos(fresh)
+        setRepos(shown(fresh))
         setLive(true)
         try {
           sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), repos: fresh }))
