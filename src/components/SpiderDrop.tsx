@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion, useReducedMotion, useScroll, useSpring, useTransform, useVelocity } from 'motion/react'
-import { SPIDER_LEGS } from '../lib/spider'
+import { CROP, EMBLEM, EMBLEM_SIZE, HEAD_Y } from '../lib/spider'
 
 // A spider rides its dragline down the right edge as you scroll, swinging when you
 // scroll fast. Hold and drag it along the line to scroll the page up and down; a plain
@@ -10,20 +10,31 @@ const TOP = 66 // just below the header border
 const REST = 0.02 // spider's top-of-page position, as a fraction of the viewport height
 const SPAN = 0.72 // how much of the viewport height the line covers from top to bottom of the page
 
+const BOX = 36 // the button is h-9 w-9
+const SCALE = Math.min(BOX / CROP.w, BOX / CROP.h)
+const OFFSET = { x: (BOX - CROP.w * SCALE) / 2 - CROP.x * SCALE, y: (BOX - CROP.h * SCALE) / 2 - CROP.y * SCALE }
+
+// The emblem used as a mask over a hero-coloured fill, so it follows the suit like everything else.
+const emblemMask: React.CSSProperties = {
+  background: 'var(--hero)',
+  maskImage: `url(${EMBLEM})`,
+  maskSize: `${EMBLEM_SIZE.w * SCALE}px ${EMBLEM_SIZE.h * SCALE}px`,
+  maskPosition: `${OFFSET.x}px ${OFFSET.y}px`,
+  maskRepeat: 'no-repeat',
+  WebkitMaskImage: `url(${EMBLEM})`,
+  WebkitMaskSize: `${EMBLEM_SIZE.w * SCALE}px ${EMBLEM_SIZE.h * SCALE}px`,
+  WebkitMaskPosition: `${OFFSET.x}px ${OFFSET.y}px`,
+  WebkitMaskRepeat: 'no-repeat',
+}
+
 function Spider() {
   return (
-    <svg viewBox="-20 -16 40 36" className="h-9 w-9" aria-hidden>
-      <g fill="none" stroke="var(--paper)" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
-        {SPIDER_LEGS.map((d) => (
-          <g key={d}>
-            <path d={d} />
-            <path d={d} transform="scale(-1 1)" />
-          </g>
-        ))}
-      </g>
-      <ellipse cx="0" cy="5" rx="5.2" ry="7" fill="var(--hero)" stroke="var(--paper)" strokeWidth={1.4} />
-      <circle cx="0" cy="-4" r="3.6" fill="var(--hero)" stroke="var(--paper)" strokeWidth={1.4} />
-    </svg>
+    <span aria-hidden className="relative block h-9 w-9">
+      {/* the dragline runs on down to the spider's head */}
+      <span className="absolute left-1/2 top-0 w-px bg-paper/70" style={{ height: OFFSET.y + HEAD_Y * SCALE }} />
+      {/* an ink rim keeps it readable over the red panels, as on the cursor */}
+      <span className="absolute inset-0" style={{ ...emblemMask, filter: 'drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 1px var(--ink))' }} />
+    </span>
   )
 }
 

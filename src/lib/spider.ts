@@ -1,18 +1,12 @@
 import { useEffect } from 'react'
 
-// The spider drawing used by the scroll spider (SpiderDrop).
-// Left-side legs; the right side is the mirror image.
-export const SPIDER_LEGS = [
-  'M-4 -3 L-11 -10 L-15 -4',
-  'M-4 -1 L-13 -4 L-17 2',
-  'M-4 1 L-12 4 L-15 11',
-  'M-4 3 L-9 9 L-10 16',
-]
-
-// The cursor is the owner's emblem, cut off below the body so it reads as a spider at 32px
-// (the long lower legs vanish at that size). Crop box is in the PNG's own pixels.
-const EMBLEM = '/images/spider-emblem.png'
-const CROP = { x: 58, y: 23, w: 365, h: 377 }
+// The cursor and the scroll spider (SpiderDrop) are both the owner's emblem, cut off below the
+// body so it reads as a spider at small sizes (the long lower legs vanish there).
+// Crop box and size are in the PNG's own pixels.
+export const EMBLEM = '/images/spider-emblem.png'
+export const EMBLEM_SIZE = { w: 480, h: 664 }
+export const CROP = { x: 58, y: 23, w: 365, h: 377 }
+export const HEAD_Y = 180 // where the dragline meets the spider
 const SIZE = 32
 const OUTLINE = 1
 const HOTSPOT = [16, 13] // the spider's head
