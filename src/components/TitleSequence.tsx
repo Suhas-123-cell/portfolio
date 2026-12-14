@@ -6,7 +6,7 @@ import { projects } from '../../content/projects'
 // A title sequence in the style of the 2012 cartoon opening, with my name as the title:
 // letterboxed comic panels hard-cut past, KA-BOOM, the strip collapses into a red name
 // plate, a spider drops in from the camera, the first name flies down, the surname slams
-// in, one thick web-shot fires down from above and splats onto it, a held title card, then the camera rushes through
+// in, a web-shot flies in from the camera's side and splats onto it, a held title card, then the camera rushes through
 // web sheets into a red flash and the site is underneath.
 // The spider emblem behind the name is the owner's supplied image (public/images/spider-emblem.png).
 
@@ -32,59 +32,77 @@ function Panel({ i, text }: { i: number; text: string }) {
   )
 }
 
-// The web-shot: one thick, braided web line fires down from above the top centre of the screen, lands
-// on top of the first name with a sticky splat, twangs, and leaves the name hanging from it. Geometry is
-// measured when it fires (the display font is in by then), so it lands right at any screen size.
-const WEB_AT = 3.92 // seconds into the sequence
-const STEPS = 48 // points along the strand
+// The web-shot comes from the viewer's side: it leaves the bottom-right corner thick, as if fired from
+// just in front of the camera, narrows in perspective as it flies into the scene, and slaps a neat web
+// onto the surname. Geometry is measured when it fires (the display font is in by then), so it lands
+// right at any screen size.
+const WEB_AT = 3.9 // seconds into the sequence
+const STEPS = 64 // samples along the strand
 
-// A splat in unit space (radius 1): ragged spokes, three scalloped rings of silk between them.
+type Pt = { x: number; y: number }
+
+// A neat splat in unit space, like a small orb web seen face on: evenly spaced spokes and evenly spaced
+// rings that sag a little between spokes.
 function splatPaths() {
   const n = 12
-  const rand = (k: number) => {
-    const x = Math.sin(k * 12.9898 + 4.1) * 43758.5453
-    return x - Math.floor(x)
-  }
-  const spokes = Array.from({ length: n }, (_, k) => ({ a: ((k + rand(k) * 0.45) / n) * Math.PI * 2, r: 0.6 + rand(k + 30) * 0.4 }))
+  const ang = (k: number) => (k / n) * Math.PI * 2 - Math.PI / 2
   const pt = (a: number, r: number) => `${(Math.cos(a) * r).toFixed(3)} ${(Math.sin(a) * r).toFixed(3)}`
-  const ring = (f: number) =>
-    spokes
-      .map((sp, k) => {
-        const nx = spokes[(k + 1) % n]
-        const mid = (sp.a + nx.a + (k === n - 1 ? Math.PI * 2 : 0)) / 2
-        return `${k === 0 ? `M${pt(sp.a, sp.r * f)}` : ''} Q${pt(mid, Math.min(sp.r, nx.r) * f * 0.7)} ${pt(nx.a, nx.r * f)}`
-      })
-      .join(' ')
-  return { spokes: spokes.map((sp) => `M0 0 L${pt(sp.a, sp.r)}`).join(' '), rings: `${ring(0.32)} ${ring(0.58)} ${ring(0.84)}` }
+  const ring = (r: number) =>
+    Array.from({ length: n }, (_, k) => `${k ? '' : `M${pt(ang(0), r)}`} Q${pt((ang(k) + ang(k + 1)) / 2, r * 0.9)} ${pt(ang(k + 1), r)}`).join(' ')
+  return {
+    spokes: Array.from({ length: n }, (_, k) => `M0 0 L${pt(ang(k), 1)}`).join(' '),
+    rings: [0.3, 0.52, 0.74, 0.95].map(ring).join(' '),
+  }
 }
 const SPLAT = splatPaths()
 
-// The strand from o to l as a polyline: bowed sideways by `bow` px at its middle, and wound around its
-// centre line by `twist` px (with phase `phase`) to draw the braided fibres.
-function strand(o: { x: number; y: number }, l: { x: number; y: number }, bow: number, twist = 0, phase = 0) {
+// Samples along the strand from o towards l, up to `head` (0..1) of the way, bowed sideways by `bow` px.
+// Width falls off like 1/depth from `near` to `far` px, and the braid phase advances with distance, so
+// the twists bunch up as the strand recedes.
+function sampleWeb(o: Pt, l: Pt, head: number, bow: number, near: number, far: number) {
   const dx = l.x - o.x
   const dy = l.y - o.y
   const len = Math.hypot(dx, dy) || 1
-  const nx = -dy / len
-  const ny = dx / len
-  const turns = len / 46 // one twist every ~46px
-  let d = ''
+  const c = { x: (o.x + l.x) / 2 + (-dy / len) * bow, y: (o.y + l.y) / 2 + (dx / len) * bow }
+  const at = (t: number) => ({
+    x: (1 - t) ** 2 * o.x + 2 * (1 - t) * t * c.x + t * t * l.x,
+    y: (1 - t) ** 2 * o.y + 2 * (1 - t) * t * c.y + t * t * l.y,
+  })
+  const width = (t: number) => 1 / ((1 - t) / near + t / far)
+  const out: { p: Pt; n: Pt; w: number; ph: number }[] = []
+  let ph = 0
   for (let k = 0; k <= STEPS; k++) {
-    const t = k / STEPS
-    const off = bow * Math.sin(Math.PI * t) + twist * Math.sin(2 * Math.PI * turns * t + phase)
-    d += `${k ? ' L' : 'M'}${(o.x + dx * t + nx * off).toFixed(1)} ${(o.y + dy * t + ny * off).toFixed(1)}`
+    const t = (head * k) / STEPS
+    const p = at(t)
+    const a = at(Math.max(0, t - 0.002))
+    const b = at(Math.min(1, t + 0.002))
+    const tl = Math.hypot(b.x - a.x, b.y - a.y) || 1
+    const w = width(t)
+    if (k) ph += (Math.hypot(p.x - out[k - 1].p.x, p.y - out[k - 1].p.y) / w) * 1.3
+    out.push({ p, n: { x: -(b.y - a.y) / tl, y: (b.x - a.x) / tl }, w, ph })
   }
-  return d
+  return out
 }
 
-// [colour, width as a share of the core width, twist as a share of the core width, phase]
-const FIBRES: [string, number, number, number][] = [
-  ['#7f8698', 1.45, 0, 0], // shaded edge
-  ['#e9ecf3', 1, 0, 0], // core
-  ['rgba(255,255,255,0.95)', 0.3, 0.42, 0], // braid, front
-  ['rgba(176,183,201,0.95)', 0.26, 0.42, Math.PI], // braid, back
-  ['#ffffff', 0.16, 0.18, Math.PI / 2], // sheen
+// A filled band along the samples: centred `off(ph)` widths to the side, `frac` of the width wide.
+function band(samples: ReturnType<typeof sampleWeb>, off: (ph: number) => number, frac: number) {
+  const side = (sign: number) =>
+    samples.map(({ p, n, w, ph }) => {
+      const o = (off(ph) + (sign * frac) / 2) * w
+      return `${(p.x + n.x * o).toFixed(1)} ${(p.y + n.y * o).toFixed(1)}`
+    })
+  return `M${side(1).join(' L')} L${side(-1).reverse().join(' L')} Z`
+}
+
+// [fill, offset from the centre line (in widths, by braid phase), share of the width]
+const LAYERS: [string, (ph: number) => number, number][] = [
+  ['#878ea1', () => 0, 1.14], // shaded edge
+  ['#eef0f5', () => 0, 1], // core
+  ['rgba(184,190,206,0.85)', (ph) => 0.27 * Math.sin(ph + Math.PI), 0.13], // braid, back
+  ['rgba(255,255,255,0.95)', (ph) => 0.27 * Math.sin(ph), 0.15], // braid, front
+  ['#ffffff', () => -0.25, 0.09], // sheen
 ]
+const webPaths = (samples: ReturnType<typeof sampleWeb>) => LAYERS.map(([, off, frac]) => band(samples, off, frac))
 
 export default function TitleSequence() {
   const playing = useIntroPlaying()
@@ -139,32 +157,35 @@ function Sequence() {
     // the web-shot is measured and fired on its own clock, once the name has landed
     let web: { stop: () => void } | null = null
     const fireWeb = () => {
-      const root = scope.current as HTMLElement | null
-      const svg = root?.querySelector<SVGSVGElement>('[data-web]')
-      const first = root?.querySelector<HTMLElement>('[data-first]')
-      if (!svg || !first) return
+      const svg = (scope.current as HTMLElement | null)?.querySelector<SVGSVGElement>('[data-web]')
+      if (!svg) return
       const box = svg.getBoundingClientRect()
-      const name = first.getBoundingClientRect()
-      // from just above the top centre of the screen to the top of the first name
-      const o = { x: window.innerWidth / 2 - box.left, y: -box.top - 40 }
-      const l = { x: name.left + name.width / 2 - box.left, y: name.top - box.top + name.height * 0.02 }
-      const core = Math.max(5, name.height * 0.2)
-      const bow = core * 1.6
+      const vmin = Math.min(window.innerWidth, window.innerHeight)
+      // from just past the bottom-right corner of the screen to the face of the surname
+      const o = { x: window.innerWidth - box.left + vmin * 0.06, y: window.innerHeight - box.top + vmin * 0.08 }
+      const l = { x: box.width * 0.62, y: box.height * 0.32 }
+      const near = vmin * 0.11
+      const far = Math.max(4, box.height * 0.05)
+      const len = Math.hypot(l.x - o.x, l.y - o.y)
+      const bow = -len * 0.07 // a gentle arc, like a fast shot
+      const kick = len * 0.035
+      const paths = Array.from(svg.querySelectorAll<SVGPathElement>('[data-layer]'))
+      const frame = (head: number, b: number) => webPaths(sampleWeb(o, l, head, b, near, far))
+      // fly: the head races away from the camera, slowing on screen as it recedes
+      const flight = [0.002, 0.42, 0.7, 0.88, 1].map((h) => frame(h, bow))
+      // hit: the strand kicks and settles taut
+      const twang = [0, kick, -kick * 0.5, kick * 0.2, 0].map((k) => frame(1, bow + k))
       const seq: AnimationSequence = []
-      svg.querySelectorAll<SVGPathElement>('[data-fibre]').forEach((path, k) => {
-        const [, w, tw, ph] = FIBRES[k]
-        path.setAttribute('stroke-width', String(core * w))
-        path.setAttribute('d', strand(o, l, 0, core * tw, ph))
-        // fire: the strand draws itself down from the top
-        seq.push([path, { strokeDashoffset: [1, 0] }, { duration: 0.2, at: 0, ease: 'easeIn' }])
-        // hit: it twangs and settles taut
-        const twang = [0, bow, -bow * 0.55, bow * 0.25, 0].map((b) => strand(o, l, b, core * tw, ph))
-        seq.push([path, { d: twang }, { duration: 0.55, at: 0.2, ease: 'easeOut' }])
+      paths.forEach((path, i) => {
+        path.setAttribute('d', flight[0][i])
+        seq.push([path, { opacity: [0, 1] }, { duration: 0.04, at: 0 }])
+        seq.push([path, { d: flight.map((f) => f[i]) }, { duration: 0.36, at: 0, ease: 'linear' }])
+        seq.push([path, { d: twang.map((f) => f[i]) }, { duration: 0.6, at: 0.36, ease: 'easeOut' }])
       })
-      // the splat is squashed flat on the top edge of the letters, so the name stays readable under it
-      svg.querySelector('[data-splat-pos]')?.setAttribute('transform', `translate(${l.x} ${l.y}) scale(${name.height * 0.85} ${name.height * 0.42})`)
-      seq.push(['[data-splat]', { opacity: [0, 1, 1], scale: [0.2, 1.25, 1] }, { duration: 0.24, at: 0.18, ease: 'easeOut' }])
-      seq.push(['[data-stage]', { y: [0, 7, -3, 0] }, { duration: 0.18, at: 0.2 }])
+      svg.querySelector('[data-splat-pos]')?.setAttribute('transform', `translate(${l.x} ${l.y}) scale(${box.height * 0.36})`)
+      // the splat slaps on from the camera side: big and soft, then flat against the letters
+      seq.push(['[data-splat]', { opacity: [0, 1, 1], scale: [2.2, 0.92, 1] }, { duration: 0.26, at: 0.33, ease: 'easeOut' }])
+      seq.push(['[data-stage]', { x: [0, -7, 4, -2, 0], y: [0, 5, -3, 1, 0] }, { duration: 0.22, at: 0.36 }])
       // (start values are SVG attributes, not inline styles, so these animations can override them)
       web = animate(seq)
     }
@@ -235,22 +256,21 @@ function Sequence() {
               CHOUDARY
             </span>
           </div>
-          {/* the web-shot lands on top of the first name, in front of everything in the title */}
+          {/* the web-shot flies in from the camera's side and lands on the surname, in front of the title */}
           <svg
             data-web
             aria-hidden
             className="pointer-events-none absolute inset-0 z-30 h-full w-full overflow-visible"
-            style={{ filter: 'drop-shadow(0 0 0.35vmin rgba(255,255,255,0.45)) drop-shadow(0.2vmin 0.3vmin 0 rgba(0,0,0,0.45))' }}
+            style={{ filter: 'drop-shadow(0 0 0.3vmin rgba(255,255,255,0.35)) drop-shadow(0.2vmin 0.35vmin 0 rgba(0,0,0,0.5))' }}
           >
-            {FIBRES.map(([colour], k) => (
-              <path key={k} data-fibre pathLength={1} fill="none" stroke={colour} strokeLinecap="round" strokeLinejoin="round" strokeDasharray="1 1" strokeDashoffset={1} />
+            {LAYERS.map(([fill], k) => (
+              <path key={k} data-layer fill={fill} opacity={0} />
             ))}
             <g data-splat-pos>
               <g data-splat opacity={0}>
-                <path d={SPLAT.spokes} fill="none" stroke="#f3f5fa" strokeWidth={2.2} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-                <path d={SPLAT.rings} fill="none" stroke="rgba(236,239,246,0.9)" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
-                <circle r={0.12} fill="#f3f5fa" />
-                <circle r={0.22} fill="rgba(243,245,250,0.35)" />
+                <path d={SPLAT.spokes} fill="none" stroke="#f3f5fa" strokeWidth={2.4} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+                <path d={SPLAT.rings} fill="none" stroke="#e7eaf2" strokeWidth={1.8} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                <circle r={0.1} fill="#f3f5fa" />
               </g>
             </g>
           </svg>
