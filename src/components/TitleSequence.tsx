@@ -6,7 +6,7 @@ import { projects } from '../../content/projects'
 // A title sequence in the style of the 2012 cartoon opening, with my name as the title:
 // letterboxed comic panels hard-cut past, KA-BOOM, the strip collapses into a red name
 // plate, a spider drops in from the camera, the first name flies down, the surname slams
-// in, a web-shot flies in from the camera's side and splats onto it, a held title card, then the camera rushes through
+// in, two web-shots fly in from the camera's side (THWIP!), splat onto it and yank it forward, a held title card, then the camera rushes through
 // web sheets into a red flash and the site is underneath.
 // The spider emblem behind the name is the owner's supplied image (public/images/spider-emblem.png).
 
@@ -32,9 +32,9 @@ function Panel({ i, text }: { i: number; text: string }) {
   )
 }
 
-// The web-shot comes from the viewer's side: it leaves the bottom-right corner thick, as if fired from
-// just in front of the camera, narrows in perspective as it flies into the scene, and slaps a neat web
-// onto the surname. Geometry is measured when it fires (the display font is in by then), so it lands
+// The web-shots come from the viewer's side: each leaves a bottom corner thick, as if fired from just in
+// front of the camera, narrows in perspective as it flies into the scene, and slaps a neat web onto the
+// surname; then both tighten and yank the name towards the camera. Geometry is measured when it fires (the display font is in by then), so it lands
 // right at any screen size.
 const WEB_AT = 3.9 // seconds into the sequence
 const STEPS = 64 // samples along the strand
@@ -56,10 +56,10 @@ function splatPaths() {
 }
 const SPLAT = splatPaths()
 
-// Samples along the strand from o towards l, up to `head` (0..1) of the way, bowed sideways by `bow` px.
+// Samples along the strand from o towards l, from `from` to `head` (0..1) of the way, bowed sideways by `bow` px.
 // Width falls off like 1/depth from `near` to `far` px, and the braid phase advances with distance, so
 // the twists bunch up as the strand recedes.
-function sampleWeb(o: Pt, l: Pt, head: number, bow: number, near: number, far: number) {
+function sampleWeb(o: Pt, l: Pt, from: number, head: number, bow: number, near: number, far: number) {
   const dx = l.x - o.x
   const dy = l.y - o.y
   const len = Math.hypot(dx, dy) || 1
@@ -72,7 +72,7 @@ function sampleWeb(o: Pt, l: Pt, head: number, bow: number, near: number, far: n
   const out: { p: Pt; n: Pt; w: number; ph: number }[] = []
   let ph = 0
   for (let k = 0; k <= STEPS; k++) {
-    const t = (head * k) / STEPS
+    const t = from + ((head - from) * k) / STEPS
     const p = at(t)
     const a = at(Math.max(0, t - 0.002))
     const b = at(Math.min(1, t + 0.002))
@@ -103,6 +103,15 @@ const LAYERS: [string, (ph: number) => number, number][] = [
   ['#ffffff', () => -0.25, 0.09], // sheen
 ]
 const webPaths = (samples: ReturnType<typeof sampleWeb>) => LAYERS.map(([, off, frac]) => band(samples, off, frac))
+
+// Two web-shots, one from each bottom corner (each "hand"), the left a beat after the right.
+// `land` is where it sticks, as a share of the surname's box.
+const SHOTS = [
+  { side: 1, land: { x: 0.62, y: 0.32 }, at: 0, thwip: { left: '70%', top: '70%', rotate: '-9deg' } },
+  { side: -1, land: { x: 0.3, y: 0.38 }, at: 0.16, thwip: { left: '8%', top: '73%', rotate: '7deg' } },
+]
+// speed streaks ride either side of the strand, just behind its head
+const STREAKS = [1.15, -1.15]
 
 export default function TitleSequence() {
   const playing = useIntroPlaying()
@@ -154,38 +163,80 @@ function Sequence() {
     const revealTimer = window.setTimeout(() => intro.reveal(), (FLASH + 0.08) * 1000)
     controls.then(() => intro.end())
 
-    // the web-shot is measured and fired on its own clock, once the name has landed
+    // the web-shots are measured and fired on their own clock, once the name has landed
     let web: { stop: () => void } | null = null
     const fireWeb = () => {
       const svg = (scope.current as HTMLElement | null)?.querySelector<SVGSVGElement>('[data-web]')
       if (!svg) return
       const box = svg.getBoundingClientRect()
       const vmin = Math.min(window.innerWidth, window.innerHeight)
-      // from just past the bottom-right corner of the screen to the face of the surname
-      const o = { x: window.innerWidth - box.left + vmin * 0.06, y: window.innerHeight - box.top + vmin * 0.08 }
-      const l = { x: box.width * 0.62, y: box.height * 0.32 }
       const near = vmin * 0.11
       const far = Math.max(4, box.height * 0.05)
-      const len = Math.hypot(l.x - o.x, l.y - o.y)
-      const bow = -len * 0.07 // a gentle arc, like a fast shot
-      const kick = len * 0.035
-      const paths = Array.from(svg.querySelectorAll<SVGPathElement>('[data-layer]'))
-      const frame = (head: number, b: number) => webPaths(sampleWeb(o, l, head, b, near, far))
-      // fly: the head races away from the camera, slowing on screen as it recedes
-      const flight = [0.002, 0.42, 0.7, 0.88, 1].map((h) => frame(h, bow))
-      // hit: the strand kicks and settles taut
-      const twang = [0, kick, -kick * 0.5, kick * 0.2, 0].map((k) => frame(1, bow + k))
+      const FLY = 0.34
+      const YANK = 0.96
       const seq: AnimationSequence = []
-      paths.forEach((path, i) => {
-        path.setAttribute('d', flight[0][i])
-        seq.push([path, { opacity: [0, 1] }, { duration: 0.04, at: 0 }])
-        seq.push([path, { d: flight.map((f) => f[i]) }, { duration: 0.36, at: 0, ease: 'linear' }])
-        seq.push([path, { d: twang.map((f) => f[i]) }, { duration: 0.6, at: 0.36, ease: 'easeOut' }])
+      SHOTS.forEach((shot, s) => {
+        const g = svg.querySelector<SVGGElement>(`[data-shot="${s}"]`)
+        if (!g) return
+        // from just past a bottom corner of the screen to the face of the surname
+        const o = {
+          x: (shot.side > 0 ? window.innerWidth + vmin * 0.06 : -vmin * 0.06) - box.left,
+          y: window.innerHeight - box.top + vmin * 0.08,
+        }
+        const l = { x: box.width * shot.land.x, y: box.height * shot.land.y }
+        const len = Math.hypot(l.x - o.x, l.y - o.y)
+        const bow = -shot.side * len * 0.07 // a gentle arc, mirrored for the left hand
+        const kick = -shot.side * len * 0.035
+        const frame = (head: number, b: number) => webPaths(sampleWeb(o, l, 0, head, b, near, far))
+        const heads = [0.002, 0.42, 0.7, 0.88, 1]
+        // fly: the head races away from the camera, slowing on screen as it recedes
+        const flight = heads.map((h) => frame(h, bow))
+        // hit: the strand kicks and settles; then it tightens as it yanks the name
+        const twang = [0, kick, -kick * 0.5, kick * 0.2, 0].map((k) => frame(1, bow + k))
+        const tight = [frame(1, bow), frame(1, bow * 0.45)]
+        g.querySelectorAll<SVGPathElement>('[data-layer]').forEach((path, i) => {
+          path.setAttribute('d', flight[0][i])
+          seq.push([path, { opacity: [0, 1] }, { duration: 0.04, at: shot.at }])
+          seq.push([path, { d: flight.map((f) => f[i]) }, { duration: FLY, at: shot.at, ease: 'linear' }])
+          seq.push([path, { d: twang.map((f) => f[i]) }, { duration: 0.44, at: shot.at + FLY, ease: 'easeOut' }])
+          seq.push([path, { d: tight.map((f) => f[i]) }, { duration: 0.18, at: YANK, ease: 'easeIn' }])
+        })
+        // speed streaks trail the head while it flies, then vanish
+        g.querySelectorAll<SVGPathElement>('[data-streak]').forEach((path, i) => {
+          const off = STREAKS[i]
+          const d = heads.map((h) => band(sampleWeb(o, l, Math.max(0, h - 0.3), h, bow, near, far), () => off, 0.06))
+          path.setAttribute('d', d[0])
+          seq.push([path, { d }, { duration: FLY, at: shot.at, ease: 'linear' }])
+          seq.push([path, { opacity: [0, 0.8, 0.8, 0] }, { duration: FLY + 0.06, at: shot.at, times: [0, 0.15, 0.75, 1] }])
+        })
+        // the splat is tilted towards the incoming strand, and the strand's fibres fan out into it
+        const end = sampleWeb(o, l, 0, 1, bow, near, far)
+        const from = end[Math.round(STEPS * 0.9)].p
+        const theta = Math.atan2(from.y - l.y, from.x - l.x)
+        const R = box.height * 0.36
+        g.querySelector('[data-splat-pos]')?.setAttribute('transform', `translate(${l.x} ${l.y}) rotate(${(theta * 180) / Math.PI}) scale(${R * 0.78} ${R})`)
+        const fan = g.querySelector<SVGPathElement>('[data-fan]')
+        if (fan) {
+          fan.setAttribute(
+            'd',
+            [-70, -42, -14, 14, 42, 70]
+              .map((deg) => {
+                const a = theta + (deg * Math.PI) / 180
+                return `M${from.x.toFixed(1)} ${from.y.toFixed(1)} L${(l.x + Math.cos(a) * R * 0.6).toFixed(1)} ${(l.y + Math.sin(a) * R * 0.6).toFixed(1)}`
+              })
+              .join(' '),
+          )
+          fan.setAttribute('stroke-width', String(Math.max(1, far * 0.3)))
+          seq.push([fan, { opacity: [0, 1] }, { duration: 0.12, at: shot.at + FLY - 0.02 }])
+        }
+        // the splat slaps on from the camera side: big and soft, then flat against the letters
+        seq.push([g.querySelector('[data-splat]')!, { opacity: [0, 1, 1], scale: [2.2, 0.92, 1] }, { duration: 0.26, at: shot.at + FLY - 0.03, ease: 'easeOut' }])
+        // THWIP! at the corner it fires from
+        seq.push([`[data-thwip="${s}"]`, { opacity: [0, 1, 1, 0], scale: [0.3, 1.2, 1, 1.05] }, { duration: 0.6, at: shot.at, times: [0, 0.2, 0.7, 1] }])
+        seq.push(['[data-stage]', { x: [0, -6 * shot.side, 3 * shot.side, 0], y: [0, 5, -2, 0] }, { duration: 0.2, at: shot.at + FLY }])
       })
-      svg.querySelector('[data-splat-pos]')?.setAttribute('transform', `translate(${l.x} ${l.y}) scale(${box.height * 0.36})`)
-      // the splat slaps on from the camera side: big and soft, then flat against the letters
-      seq.push(['[data-splat]', { opacity: [0, 1, 1], scale: [2.2, 0.92, 1] }, { duration: 0.26, at: 0.33, ease: 'easeOut' }])
-      seq.push(['[data-stage]', { x: [0, -7, 4, -2, 0], y: [0, 5, -3, 1, 0] }, { duration: 0.22, at: 0.36 }])
+      // the yank: both webs go tight and pull the name towards the camera for a beat
+      seq.push(['[data-stage]', { scale: [1, 1.07, 0.99, 1] }, { duration: 0.3, at: YANK, ease: 'easeOut' }])
       // (start values are SVG attributes, not inline styles, so these animations can override them)
       web = animate(seq)
     }
@@ -256,25 +307,45 @@ function Sequence() {
               CHOUDARY
             </span>
           </div>
-          {/* the web-shot flies in from the camera's side and lands on the surname, in front of the title */}
+          {/* the web-shots fly in from the camera's side and land on the surname, in front of the title */}
           <svg
             data-web
             aria-hidden
             className="pointer-events-none absolute inset-0 z-30 h-full w-full overflow-visible"
             style={{ filter: 'drop-shadow(0 0 0.3vmin rgba(255,255,255,0.35)) drop-shadow(0.2vmin 0.35vmin 0 rgba(0,0,0,0.5))' }}
           >
-            {LAYERS.map(([fill], k) => (
-              <path key={k} data-layer fill={fill} opacity={0} />
-            ))}
-            <g data-splat-pos>
-              <g data-splat opacity={0}>
-                <path d={SPLAT.spokes} fill="none" stroke="#f3f5fa" strokeWidth={2.4} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-                <path d={SPLAT.rings} fill="none" stroke="#e7eaf2" strokeWidth={1.8} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-                <circle r={0.1} fill="#f3f5fa" />
+            {SHOTS.map((_, s) => (
+              <g key={s} data-shot={s}>
+                {STREAKS.map((_, i) => (
+                  <path key={i} data-streak fill="rgba(255,255,255,0.7)" opacity={0} />
+                ))}
+                {LAYERS.map(([fill], k) => (
+                  <path key={k} data-layer fill={fill} opacity={0} />
+                ))}
+                <path data-fan fill="none" stroke="rgba(240,242,248,0.9)" strokeLinecap="round" opacity={0} />
+                <g data-splat-pos>
+                  <g data-splat opacity={0}>
+                    <path d={SPLAT.spokes} fill="none" stroke="#f3f5fa" strokeWidth={2.4} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+                    <path d={SPLAT.rings} fill="none" stroke="#e7eaf2" strokeWidth={1.8} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                    <circle r={0.1} fill="#f3f5fa" />
+                  </g>
+                </g>
               </g>
-            </g>
+            ))}
           </svg>
         </div>
+
+        {/* THWIP! at each corner a web-shot fires from */}
+        {SHOTS.map((shot, s) => (
+          <span
+            key={s}
+            data-thwip={s}
+            className="sfx pointer-events-none absolute whitespace-nowrap text-[9vmin] opacity-0"
+            style={{ left: shot.thwip.left, top: shot.thwip.top, rotate: shot.thwip.rotate }}
+          >
+            THWIP!
+          </span>
+        ))}
 
         {/* web sheets the camera flies through */}
         {[
