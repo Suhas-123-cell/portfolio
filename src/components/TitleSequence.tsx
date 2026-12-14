@@ -1,12 +1,12 @@
 import { useEffect, useRef } from 'react'
-import { useAnimate } from 'motion/react'
+import { useAnimate, type AnimationSequence } from 'motion/react'
 import { intro, useIntroPlaying } from '../lib/intro'
 import { projects } from '../../content/projects'
 
 // A title sequence in the style of the 2012 cartoon opening, with my name as the title:
 // letterboxed comic panels hard-cut past, KA-BOOM, the strip collapses into a red name
 // plate, a spider drops in from the camera, the first name flies down, the surname slams
-// in, web ropes snap down onto it from above, a held title card, then the camera rushes through
+// in, one thick web-shot fires down from above and splats onto it, a held title card, then the camera rushes through
 // web sheets into a red flash and the site is underneath.
 // The spider emblem behind the name is the owner's supplied image (public/images/spider-emblem.png).
 
@@ -32,56 +32,59 @@ function Panel({ i, text }: { i: number; text: string }) {
   )
 }
 
-// A web rope is a bundle of three strands with cross-ties, tapering to where it lands.
-// The outer box pivots on the landing point; aimRopes turns it towards one point above the top centre of
-// the screen, so the ropes fan down from there at any screen size. The inner strip grows from its far,
-// off-screen end.
-function Rope({ top, thick, land, front = false }: { top: number; thick: number; land: number; front?: boolean }) {
-  return (
-    <div
-      data-rope-arm
-      className={`pointer-events-none absolute h-0 w-0 ${front ? 'z-10' : ''}`}
-      style={{ left: `${land}%`, top: `calc(50% + ${top}em)`, transformOrigin: '0 0', rotate: '-90deg' }}
-    >
-      <div
-        data-rope
-        className="absolute left-0 opacity-0"
-        style={{
-          top: `${-thick / 2}vmin`,
-          width: '120vmax',
-          height: `${thick}vmin`,
-          transformOrigin: '100% 50%',
-          clipPath: 'polygon(0 30%, 100% 0, 100% 100%, 0 70%)',
-          filter: 'drop-shadow(0.3vmin 0 0 rgba(0,0,0,0.4))',
-        }}
-      >
-        {['top-0', 'top-[39%]', 'bottom-0'].map((pos) => (
-          <div key={pos} className={`absolute inset-x-0 h-[22%] ${pos}`} style={{ background: ROPE }} />
-        ))}
-        <div className="absolute inset-0" style={{ background: 'repeating-linear-gradient(90deg, rgba(244,245,248,0.7) 0 3px, transparent 3px 4.6vmin)' }} />
-      </div>
-    </div>
-  )
+// The web-shot: one thick, braided web line fires down from above the top centre of the screen, lands
+// on top of the first name with a sticky splat, twangs, and leaves the name hanging from it. Geometry is
+// measured when it fires (the display font is in by then), so it lands right at any screen size.
+const WEB_AT = 3.92 // seconds into the sequence
+const STEPS = 48 // points along the strand
+
+// A splat in unit space (radius 1): ragged spokes, three scalloped rings of silk between them.
+function splatPaths() {
+  const n = 12
+  const rand = (k: number) => {
+    const x = Math.sin(k * 12.9898 + 4.1) * 43758.5453
+    return x - Math.floor(x)
+  }
+  const spokes = Array.from({ length: n }, (_, k) => ({ a: ((k + rand(k) * 0.45) / n) * Math.PI * 2, r: 0.6 + rand(k + 30) * 0.4 }))
+  const pt = (a: number, r: number) => `${(Math.cos(a) * r).toFixed(3)} ${(Math.sin(a) * r).toFixed(3)}`
+  const ring = (f: number) =>
+    spokes
+      .map((sp, k) => {
+        const nx = spokes[(k + 1) % n]
+        const mid = (sp.a + nx.a + (k === n - 1 ? Math.PI * 2 : 0)) / 2
+        return `${k === 0 ? `M${pt(sp.a, sp.r * f)}` : ''} Q${pt(mid, Math.min(sp.r, nx.r) * f * 0.7)} ${pt(nx.a, nx.r * f)}`
+      })
+      .join(' ')
+  return { spokes: spokes.map((sp) => `M0 0 L${pt(sp.a, sp.r)}`).join(' '), rings: `${ring(0.32)} ${ring(0.58)} ${ring(0.84)}` }
+}
+const SPLAT = splatPaths()
+
+// The strand from o to l as a polyline: bowed sideways by `bow` px at its middle, and wound around its
+// centre line by `twist` px (with phase `phase`) to draw the braided fibres.
+function strand(o: { x: number; y: number }, l: { x: number; y: number }, bow: number, twist = 0, phase = 0) {
+  const dx = l.x - o.x
+  const dy = l.y - o.y
+  const len = Math.hypot(dx, dy) || 1
+  const nx = -dy / len
+  const ny = dx / len
+  const turns = len / 46 // one twist every ~46px
+  let d = ''
+  for (let k = 0; k <= STEPS; k++) {
+    const t = k / STEPS
+    const off = bow * Math.sin(Math.PI * t) + twist * Math.sin(2 * Math.PI * turns * t + phase)
+    d += `${k ? ' L' : 'M'}${(o.x + dx * t + nx * off).toFixed(1)} ${(o.y + dy * t + ny * off).toFixed(1)}`
+  }
+  return d
 }
 
-// [top offset (em of the title), thickness (vmin), where it lands (% of title width)]
-const ROPES: [number, number, number][] = [
-  [-0.05, 3.4, 50],
-  [0.1, 2.8, 62],
-  [0.15, 3.6, 38],
-  [0, 2.2, 70],
+// [colour, width as a share of the core width, twist as a share of the core width, phase]
+const FIBRES: [string, number, number, number][] = [
+  ['#7f8698', 1.45, 0, 0], // shaded edge
+  ['#e9ecf3', 1, 0, 0], // core
+  ['rgba(255,255,255,0.95)', 0.3, 0.42, 0], // braid, front
+  ['rgba(176,183,201,0.95)', 0.26, 0.42, Math.PI], // braid, back
+  ['#ffffff', 0.16, 0.18, Math.PI / 2], // sheen
 ]
-
-// Point every rope at the same spot a quarter of a screen above the top centre (off-screen, so the
-// crossing is never seen). Runs once before the sequence starts, while nothing is transformed yet.
-function aimRopes(root: HTMLElement) {
-  const cx = window.innerWidth / 2
-  const cy = -window.innerHeight / 4
-  root.querySelectorAll<HTMLElement>('[data-rope-arm]').forEach((arm) => {
-    const { left, top } = arm.getBoundingClientRect()
-    arm.style.rotate = `${(Math.atan2(cy - top, cx - left) * 180) / Math.PI}deg`
-  })
-}
 
 export default function TitleSequence() {
   const playing = useIntroPlaying()
@@ -101,10 +104,6 @@ function Sequence() {
     skipRef.current?.focus({ preventScroll: true })
     const onKey = (e: KeyboardEvent) => (e.key === 'Escape' || e.key === 'Enter') && intro.end()
     window.addEventListener('keydown', onKey)
-
-    // aim now, and again once the display font is in, since it changes the title's width
-    if (scope.current) aimRopes(scope.current)
-    void document.fonts?.ready.then(() => scope.current && aimRopes(scope.current))
 
     const snap: [number, number, number, number] = [0.9, 0, 0.1, 1]
     const hit: { ease: ('easeIn' | 'easeOut')[] } = { ease: ['easeIn', 'easeOut', 'easeOut'] }
@@ -127,9 +126,6 @@ function Sequence() {
       // surname slams in: accelerate into the screen, overshoot, settle; shake on contact
       ['[data-last]', { opacity: [0, 1, 1, 1], scale: [4, 0.94, 1.03, 1], skewX: [-6, -6, -6, -6], filter: ['blur(16px)', 'blur(0px)', 'blur(0px)', 'blur(0px)'] }, { duration: 0.32, at: 3.55, times: [0, 0.55, 0.8, 1], ...hit }],
       ['[data-stage]', { x: [0, -12, 9, -5, 3, 0], y: [0, 7, -5, 2, 0, 0] }, { duration: 0.24, at: 3.73 }],
-      // web ropes snap down from above the screen, behind the letters, and jolt the title down
-      ['[data-rope]', { scaleX: [0, 1.04, 1], opacity: [1, 1, 1] }, { duration: 0.22, at: 3.95, times: [0, 0.75, 1], ease: ['easeOut', 'easeOut'] }],
-      ['[data-stage]', { y: [0, 6, -3, 0] }, { duration: 0.14, at: 4.12 }],
       // hold the title card, then the camera rushes through web sheets
       ['[data-sheet]', { x: ['130vw', '-130vw'], opacity: [1, 1] }, { duration: 0.5, at: 5.2, ease: [0.5, 0, 0.9, 1] }],
       ['[data-stage]', { scale: [1, 6], filter: ['blur(0px)', 'blur(6px)'], opacity: [1, 0] }, { duration: 0.42, at: 5.25, ease: [0.6, 0, 1, 1] }],
@@ -140,8 +136,44 @@ function Sequence() {
     const revealTimer = window.setTimeout(() => intro.reveal(), (FLASH + 0.08) * 1000)
     controls.then(() => intro.end())
 
+    // the web-shot is measured and fired on its own clock, once the name has landed
+    let web: { stop: () => void } | null = null
+    const fireWeb = () => {
+      const root = scope.current as HTMLElement | null
+      const svg = root?.querySelector<SVGSVGElement>('[data-web]')
+      const first = root?.querySelector<HTMLElement>('[data-first]')
+      if (!svg || !first) return
+      const box = svg.getBoundingClientRect()
+      const name = first.getBoundingClientRect()
+      // from just above the top centre of the screen to the top of the first name
+      const o = { x: window.innerWidth / 2 - box.left, y: -box.top - 40 }
+      const l = { x: name.left + name.width / 2 - box.left, y: name.top - box.top + name.height * 0.02 }
+      const core = Math.max(5, name.height * 0.2)
+      const bow = core * 1.6
+      const seq: AnimationSequence = []
+      svg.querySelectorAll<SVGPathElement>('[data-fibre]').forEach((path, k) => {
+        const [, w, tw, ph] = FIBRES[k]
+        path.setAttribute('stroke-width', String(core * w))
+        path.setAttribute('d', strand(o, l, 0, core * tw, ph))
+        // fire: the strand draws itself down from the top
+        seq.push([path, { strokeDashoffset: [1, 0] }, { duration: 0.2, at: 0, ease: 'easeIn' }])
+        // hit: it twangs and settles taut
+        const twang = [0, bow, -bow * 0.55, bow * 0.25, 0].map((b) => strand(o, l, b, core * tw, ph))
+        seq.push([path, { d: twang }, { duration: 0.55, at: 0.2, ease: 'easeOut' }])
+      })
+      // the splat is squashed flat on the top edge of the letters, so the name stays readable under it
+      svg.querySelector('[data-splat-pos]')?.setAttribute('transform', `translate(${l.x} ${l.y}) scale(${name.height * 0.85} ${name.height * 0.42})`)
+      seq.push(['[data-splat]', { opacity: [0, 1, 1], scale: [0.2, 1.25, 1] }, { duration: 0.24, at: 0.18, ease: 'easeOut' }])
+      seq.push(['[data-stage]', { y: [0, 7, -3, 0] }, { duration: 0.18, at: 0.2 }])
+      // (start values are SVG attributes, not inline styles, so these animations can override them)
+      web = animate(seq)
+    }
+    const webTimer = window.setTimeout(fireWeb, WEB_AT * 1000)
+
     return () => {
       controls.stop()
+      web?.stop()
+      window.clearTimeout(webTimer)
       window.clearTimeout(revealTimer)
       document.body.style.overflow = ''
       window.removeEventListener('keydown', onKey)
@@ -188,10 +220,6 @@ function Sequence() {
             SUHAS
           </span>
           <div className="relative text-[min(19vmin,17vw)]">
-            {/* ropes sit behind the letters... */}
-            {ROPES.map(([top, thick, land], k) => (
-              <Rope key={k} top={top} thick={thick} land={land} />
-            ))}
             <span
               data-last
               className="font-display relative block whitespace-nowrap leading-[0.9] opacity-0"
@@ -206,9 +234,26 @@ function Sequence() {
             >
               CHOUDARY
             </span>
-            {/* ...except one thin strand that wraps over the front */}
-            <Rope top={0.08} thick={0.9} land={56} front />
           </div>
+          {/* the web-shot lands on top of the first name, in front of everything in the title */}
+          <svg
+            data-web
+            aria-hidden
+            className="pointer-events-none absolute inset-0 z-30 h-full w-full overflow-visible"
+            style={{ filter: 'drop-shadow(0 0 0.35vmin rgba(255,255,255,0.45)) drop-shadow(0.2vmin 0.3vmin 0 rgba(0,0,0,0.45))' }}
+          >
+            {FIBRES.map(([colour], k) => (
+              <path key={k} data-fibre pathLength={1} fill="none" stroke={colour} strokeLinecap="round" strokeLinejoin="round" strokeDasharray="1 1" strokeDashoffset={1} />
+            ))}
+            <g data-splat-pos>
+              <g data-splat opacity={0}>
+                <path d={SPLAT.spokes} fill="none" stroke="#f3f5fa" strokeWidth={2.2} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+                <path d={SPLAT.rings} fill="none" stroke="rgba(236,239,246,0.9)" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+                <circle r={0.12} fill="#f3f5fa" />
+                <circle r={0.22} fill="rgba(243,245,250,0.35)" />
+              </g>
+            </g>
+          </svg>
         </div>
 
         {/* web sheets the camera flies through */}
