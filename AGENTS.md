@@ -6,4 +6,4 @@ This is a **Vite + React 19 + TypeScript** single-page app (not Next.js). Stylin
 - Every colour comes from the suit tokens in `src/index.css` (`:root[data-suit=...]`). Don't hard-code colours in components; the Three.js scene reads the same tokens and listens for the `suitchange` event.
 - Every animation must respect `prefers-reduced-motion`.
 - `api/chat.ts` is the Vercel serverless function behind the chat widget; `npm run dev` serves it locally too.
-- The intro uses the owner-supplied emblem `public/images/spider-emblem.png`; all other artwork is original.
+- The intro and the mouse cursor use the owner-supplied emblem `public/images/spider-emblem.png` (the cursor is a tinted crop of it, built in `src/lib/spider.ts`); all other artwork is original.
