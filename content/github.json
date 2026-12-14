@@ -1,16 +1,16 @@
 {
-  "syncedAt": "2026-10-13T18:10:13.950Z",
+  "syncedAt": "2026-12-14T16:57:12.218Z",
   "user": {
     "login": "Suhas-123-cell",
     "avatar": "https://avatars.githubusercontent.com/u/179806462?v=4",
-    "publicRepos": 29,
-    "followers": 7,
+    "publicRepos": 31,
+    "followers": 10,
     "joined": "2024-08-29T07:55:50Z"
   },
   "languages": [
     {
       "name": "Python",
-      "repos": 17
+      "repos": 15
     },
     {
       "name": "TypeScript",
@@ -18,102 +18,53 @@
     },
     {
       "name": "JavaScript",
-      "repos": 4
-    },
-    {
-      "name": "HTML",
       "repos": 2
     }
   ],
   "repos": [
     {
-      "name": "IntentShield",
-      "url": "https://github.com/Suhas-123-cell/IntentShield",
-      "description": null,
-      "language": "Python",
-      "stars": 0,
-      "pushedAt": "2026-10-13T18:01:15Z",
-      "homepage": null
-    },
-    {
-      "name": "AutoReply",
-      "url": "https://github.com/Suhas-123-cell/AutoReply",
-      "description": null,
-      "language": "TypeScript",
-      "stars": 0,
-      "pushedAt": "2026-10-10T18:29:24Z",
-      "homepage": null
-    },
-    {
-      "name": "FabGuard-AI",
-      "url": "https://github.com/Suhas-123-cell/FabGuard-AI",
-      "description": null,
-      "language": "Python",
-      "stars": 0,
-      "pushedAt": "2026-10-05T04:08:18Z",
-      "homepage": null
-    },
-    {
       "name": "portfolio",
       "url": "https://github.com/Suhas-123-cell/portfolio",
-      "description": null,
+      "description": "Spider-Verse themed portfolio: Three.js skyline, interactive web, comic-style project pages",
       "language": "TypeScript",
       "stars": 0,
-      "pushedAt": "2026-08-20T17:02:31Z",
-      "homepage": "https://portfolio-eight-green-l7jbjfvx8g.vercel.app"
+      "pushedAt": "2026-12-14T16:55:03Z",
+      "homepage": "https://suhaschowdary.qzz.io"
     },
     {
-      "name": "streak",
-      "url": "https://github.com/Suhas-123-cell/streak",
-      "description": null,
-      "language": "JavaScript",
-      "stars": 0,
-      "pushedAt": "2026-07-29T16:07:02Z",
-      "homepage": null
-    },
-    {
-      "name": "task-ai",
-      "url": "https://github.com/Suhas-123-cell/task-ai",
-      "description": null,
+      "name": "agentic-universe-sde-assignment",
+      "url": "https://github.com/Suhas-123-cell/agentic-universe-sde-assignment",
+      "description": "Agentic Universe junior SDE take-home: durable campaign dispatcher (Assignment B)",
       "language": "Python",
       "stars": 0,
-      "pushedAt": "2026-07-23T18:45:56Z",
+      "pushedAt": "2026-12-10T19:52:07Z",
       "homepage": null
     },
     {
-      "name": "Terminal-control",
-      "url": "https://github.com/Suhas-123-cell/Terminal-control",
-      "description": null,
-      "language": "TypeScript",
-      "stars": 0,
-      "pushedAt": "2026-07-16T07:57:23Z",
-      "homepage": null
-    },
-    {
-      "name": "Venture-Radar",
-      "url": "https://github.com/Suhas-123-cell/Venture-Radar",
-      "description": null,
+      "name": "job-match",
+      "url": "https://github.com/Suhas-123-cell/job-match",
+      "description": "Hybrid semantic job matching: pgvector + full-text, RRF, cross-encoder rerank, personalisation, NDCG eval",
       "language": "Python",
       "stars": 0,
-      "pushedAt": "2026-07-11T08:52:18Z",
-      "homepage": null
+      "pushedAt": "2026-11-20T10:31:47Z",
+      "homepage": "https://job-match-snowy.vercel.app"
     },
     {
-      "name": "ai-auction-room",
-      "url": "https://github.com/Suhas-123-cell/ai-auction-room",
-      "description": null,
-      "language": "JavaScript",
-      "stars": 0,
-      "pushedAt": "2026-07-10T12:36:07Z",
-      "homepage": null
-    },
-    {
-      "name": "sql-generation",
-      "url": "https://github.com/Suhas-123-cell/sql-generation",
-      "description": null,
+      "name": "RAG-hotel",
+      "url": "https://github.com/Suhas-123-cell/RAG-hotel",
+      "description": "StayChat: hotel Q&A over a curated knowledge base with hybrid FAISS retrieval and Groq Llama",
       "language": "Python",
       "stars": 0,
-      "pushedAt": "2026-07-03T11:05:00Z",
+      "pushedAt": "2026-11-20T08:01:43Z",
+      "homepage": null
+    },
+    {
+      "name": "school-erp",
+      "url": "https://github.com/Suhas-123-cell/school-erp",
+      "description": "Natural-language school ERP assistant with LLM tool calling (FastAPI + Groq)",
+      "language": "Python",
+      "stars": 0,
+      "pushedAt": "2026-11-20T07:10:58Z",
       "homepage": null
     },
     {
@@ -122,151 +73,142 @@
       "description": "Hallucination Prevention",
       "language": "Python",
       "stars": 1,
-      "pushedAt": "2026-07-01T06:43:17Z",
+      "pushedAt": "2026-11-20T06:47:15Z",
       "homepage": null
     },
     {
-      "name": "school-erp",
-      "url": "https://github.com/Suhas-123-cell/school-erp",
-      "description": null,
+      "name": "FabGuard-AI",
+      "url": "https://github.com/Suhas-123-cell/FabGuard-AI",
+      "description": "Bearing-fault detection from vibration and audio, with a bounded LangGraph agent that drafts cited inspection reports",
       "language": "Python",
       "stars": 0,
-      "pushedAt": "2026-07-01T03:29:23Z",
+      "pushedAt": "2026-11-20T06:41:17Z",
       "homepage": null
     },
     {
-      "name": "rag-task",
-      "url": "https://github.com/Suhas-123-cell/rag-task",
-      "description": null,
+      "name": "task-ai",
+      "url": "https://github.com/Suhas-123-cell/task-ai",
+      "description": "Resume-driven technical interview generator with role-specific RAG and adaptive follow-up questions",
       "language": "Python",
       "stars": 0,
-      "pushedAt": "2026-06-27T12:37:06Z",
+      "pushedAt": "2026-11-20T06:40:37Z",
       "homepage": null
     },
     {
-      "name": "intern-task",
-      "url": "https://github.com/Suhas-123-cell/intern-task",
-      "description": null,
-      "language": "Python",
-      "stars": 0,
-      "pushedAt": "2026-06-24T12:14:09Z",
-      "homepage": null
-    },
-    {
-      "name": "primetrade",
-      "url": "https://github.com/Suhas-123-cell/primetrade",
-      "description": null,
-      "language": "Python",
-      "stars": 0,
-      "pushedAt": "2026-06-09T10:27:18Z",
-      "homepage": null
-    },
-    {
-      "name": "purplle",
-      "url": "https://github.com/Suhas-123-cell/purplle",
-      "description": null,
-      "language": "Python",
-      "stars": 0,
-      "pushedAt": "2026-06-04T15:49:33Z",
-      "homepage": null
-    },
-    {
-      "name": "RAG-hotel",
-      "url": "https://github.com/Suhas-123-cell/RAG-hotel",
-      "description": null,
-      "language": "Python",
-      "stars": 0,
-      "pushedAt": "2026-05-31T17:21:58Z",
-      "homepage": null
-    },
-    {
-      "name": "customer-support",
-      "url": "https://github.com/Suhas-123-cell/customer-support",
-      "description": null,
+      "name": "streak",
+      "url": "https://github.com/Suhas-123-cell/streak",
+      "description": "StreakFight: group habit battles with AI-verified photo and voice check-ins",
       "language": "JavaScript",
       "stars": 0,
-      "pushedAt": "2026-05-28T14:46:19Z",
+      "pushedAt": "2026-11-20T06:30:08Z",
       "homepage": null
     },
     {
-      "name": "totp-strict",
-      "url": "https://github.com/Suhas-123-cell/totp-strict",
-      "description": null,
+      "name": "IntentShield",
+      "url": "https://github.com/Suhas-123-cell/IntentShield",
+      "description": "Local, deterministic guard for MCP tool calls in AI coding agents: allow, ask or deny before anything runs",
       "language": "Python",
       "stars": 0,
-      "pushedAt": "2026-05-25T05:06:23Z",
-      "homepage": null
-    },
-    {
-      "name": "lang-benchmark",
-      "url": "https://github.com/Suhas-123-cell/lang-benchmark",
-      "description": null,
-      "language": "Python",
-      "stars": 0,
-      "pushedAt": "2026-05-21T18:10:18Z",
+      "pushedAt": "2026-11-19T10:30:13Z",
       "homepage": null
     },
     {
       "name": "anigo",
       "url": "https://github.com/Suhas-123-cell/anigo",
-      "description": null,
+      "description": "Location-based AR game for collecting anime characters: React Native (Expo), Express, Supabase",
       "language": "TypeScript",
       "stars": 0,
-      "pushedAt": "2026-05-19T07:09:53Z",
+      "pushedAt": "2026-11-12T08:00:23Z",
       "homepage": null
     },
     {
-      "name": "lendqa-ui-tests",
-      "url": "https://github.com/Suhas-123-cell/lendqa-ui-tests",
-      "description": null,
+      "name": "totp-strict",
+      "url": "https://github.com/Suhas-123-cell/totp-strict",
+      "description": "Dependency-free RFC 6238/4226 TOTP and HOTP with correct SHA-256/512 test vectors",
       "language": "Python",
       "stars": 0,
-      "pushedAt": "2026-05-15T18:54:12Z",
+      "pushedAt": "2026-11-12T08:00:04Z",
       "homepage": null
     },
     {
-      "name": "lendqa-api-tests",
-      "url": "https://github.com/Suhas-123-cell/lendqa-api-tests",
-      "description": null,
+      "name": "purplle",
+      "url": "https://github.com/Suhas-123-cell/purplle",
+      "description": "CCTV retail analytics: YOLOv8 visitor detection, zone dwell, POS correlation and a live dashboard",
       "language": "Python",
       "stars": 0,
-      "pushedAt": "2026-05-15T18:47:11Z",
+      "pushedAt": "2026-11-12T07:59:33Z",
       "homepage": null
     },
     {
-      "name": "Multi-lingual-document-intelligence-",
-      "url": "https://github.com/Suhas-123-cell/Multi-lingual-document-intelligence-",
-      "description": null,
+      "name": "sql-generation",
+      "url": "https://github.com/Suhas-123-cell/sql-generation",
+      "description": "Text-to-SQL: QLoRA fine-tune of Qwen2.5-1.5B on Apple Silicon with MLX",
       "language": "Python",
       "stars": 0,
-      "pushedAt": "2026-05-03T18:43:41Z",
+      "pushedAt": "2026-11-12T07:59:13Z",
       "homepage": null
     },
     {
-      "name": "Business-Orchestration-System",
-      "url": "https://github.com/Suhas-123-cell/Business-Orchestration-System",
-      "description": null,
-      "language": "HTML",
-      "stars": 0,
-      "pushedAt": "2026-04-25T10:06:19Z",
-      "homepage": null
-    },
-    {
-      "name": "web-rendering-chatbot",
-      "url": "https://github.com/Suhas-123-cell/web-rendering-chatbot",
-      "description": null,
+      "name": "ai-auction-room",
+      "url": "https://github.com/Suhas-123-cell/ai-auction-room",
+      "description": "Real-time fantasy auction room with virtual budgets and live bidding (11auction internship assignment)",
       "language": "JavaScript",
       "stars": 0,
-      "pushedAt": "2026-02-19T09:35:24Z",
+      "pushedAt": "2026-11-12T07:59:10Z",
       "homepage": null
     },
     {
-      "name": "25th-ani",
-      "url": "https://github.com/Suhas-123-cell/25th-ani",
-      "description": null,
-      "language": "HTML",
+      "name": "Venture-Radar",
+      "url": "https://github.com/Suhas-123-cell/Venture-Radar",
+      "description": "Multi-agent pipeline that ranks AI automation opportunities for a given B2B industry",
+      "language": "Python",
       "stars": 0,
-      "pushedAt": "2025-04-16T12:37:29Z",
+      "pushedAt": "2026-11-12T07:59:06Z",
+      "homepage": null
+    },
+    {
+      "name": "multilingual-document-intelligence",
+      "url": "https://github.com/Suhas-123-cell/multilingual-document-intelligence",
+      "description": "Structured extraction from scanned Indian government records in regional scripts using Sarvam Vision",
+      "language": "Python",
+      "stars": 0,
+      "pushedAt": "2026-11-12T07:58:49Z",
+      "homepage": null
+    },
+    {
+      "name": "Terminal-control",
+      "url": "https://github.com/Suhas-123-cell/Terminal-control",
+      "description": "Phone app for a full remote terminal and live remote desktop of your laptop",
+      "language": "TypeScript",
+      "stars": 0,
+      "pushedAt": "2026-11-12T07:58:27Z",
+      "homepage": null
+    },
+    {
+      "name": "lang-benchmark",
+      "url": "https://github.com/Suhas-123-cell/lang-benchmark",
+      "description": "Sarvam-2B vs Gemma-2B on reading comprehension, math and code-mixed QA in Hindi, Bengali and Tamil",
+      "language": "Python",
+      "stars": 0,
+      "pushedAt": "2026-11-12T07:58:24Z",
+      "homepage": null
+    },
+    {
+      "name": "AutoReply",
+      "url": "https://github.com/Suhas-123-cell/AutoReply",
+      "description": "Self-hostable Instagram + Telegram comment-to-DM automation with a React Native operator app",
+      "language": "TypeScript",
+      "stars": 0,
+      "pushedAt": "2026-11-12T07:58:21Z",
+      "homepage": null
+    },
+    {
+      "name": "cloud-kd-command-parser",
+      "url": "https://github.com/Suhas-123-cell/cloud-kd-command-parser",
+      "description": "CS3081 mini project: sequence-level distillation of phi3.5 into pythia-70m, served on k3d",
+      "language": "Python",
+      "stars": 0,
+      "pushedAt": "2026-11-12T07:57:20Z",
       "homepage": null
     }
   ]
