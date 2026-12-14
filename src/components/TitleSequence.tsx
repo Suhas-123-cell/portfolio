@@ -34,14 +34,15 @@ function Panel({ i, text }: { i: number; text: string }) {
 
 // The web-shots come from the viewer's side: each leaves a bottom corner thick, as if fired from just in
 // front of the camera, narrows in perspective as it flies into the scene, and slaps a neat web onto the
-// surname; then both tighten and yank the name towards the camera. Geometry is measured when it fires (the display font is in by then), so it lands
-// right at any screen size.
+// surname. The webs snap taut, tug the name once and then pull it hard at the camera. Geometry is
+// measured when they fire (the display font is in by then), so they land right at any screen size.
 const WEB_AT = 3.9 // seconds into the sequence
 const STEPS = 64 // samples along the strand
 const PULL_AT = 5.25 // the webs pull the name at the camera, into the rush
 const PULL_FOR = 0.42
-// the stage's scale during the pull: a slow start as the webs take the strain, then a rush
-const PULL_SCALE = Array.from({ length: 9 }, (_, k) => 1 + 5 * (k / 8) ** 2.2)
+const TUG = 1.05 // the hard tug before the pull leaves the name this much closer
+// the stage's scale during the pull: it takes off hard from the tug and keeps accelerating
+const PULL_SCALE = Array.from({ length: 9 }, (_, k) => TUG + (6 - TUG) * (k / 8) ** 1.5)
 
 type Pt = { x: number; y: number }
 
@@ -195,28 +196,25 @@ function Sequence() {
         const l = { x: box.width * shot.land.x, y: box.height * shot.land.y }
         const len = Math.hypot(l.x - o.x, l.y - o.y)
         const bow = -shot.side * len * 0.07 // a gentle arc, mirrored for the left hand
-        const kick = -shot.side * len * 0.035
         const frame = (head: number, b: number) => webPaths(sampleWeb(o, l, 0, head, b, near, far))
         const heads = [0.002, 0.42, 0.7, 0.88, 1]
         // fly: the head races away from the camera, slowing on screen as it recedes
         const flight = heads.map((h) => frame(h, bow))
-        // hit: the strand kicks and settles; then it tightens as it yanks the name
-        const twang = [0, kick, -kick * 0.5, kick * 0.2, 0].map((k) => frame(1, bow + k))
-        const tight = [frame(1, bow), frame(1, bow * 0.45)]
+        // hit: the strand snaps dead straight, with no wobble, and stays that way
+        const snap = [frame(1, bow), frame(1, -bow * 0.06), frame(1, 0)]
         // the pull: the name is dragged at the camera along the webs while their ends stay pinned at the
         // screen corners. The stage scales around its centre, so each frame moves the strand's origin
         // inwards and thins its near end by the same factor, to undo the zoom on that end.
         const ov = { x: o.x + box.left, y: o.y + box.top }
-        const pull = PULL_SCALE.map((k, j) => {
+        const pull = PULL_SCALE.map((k) => {
           const os = { x: C.x + (ov.x - C.x) / k - box.left, y: C.y + (ov.y - C.y) / k - box.top }
-          return webPaths(sampleWeb(os, l, 0, 1, bow * 0.45 * (1 - j / (PULL_SCALE.length - 1)), near / k, far))
+          return webPaths(sampleWeb(os, l, 0, 1, 0, near / k, far))
         })
         g.querySelectorAll<SVGPathElement>('[data-layer]').forEach((path, i) => {
           path.setAttribute('d', flight[0][i])
           seq.push([path, { opacity: [0, 1] }, { duration: 0.04, at: shot.at }])
           seq.push([path, { d: flight.map((f) => f[i]) }, { duration: FLY, at: shot.at, ease: 'linear' }])
-          seq.push([path, { d: twang.map((f) => f[i]) }, { duration: 0.44, at: shot.at + FLY, ease: 'easeOut' }])
-          seq.push([path, { d: tight.map((f) => f[i]) }, { duration: 0.18, at: YANK, ease: 'easeIn' }])
+          seq.push([path, { d: snap.map((f) => f[i]) }, { duration: 0.12, at: shot.at + FLY, ease: 'easeOut' }])
           seq.push([path, { d: pull.map((f) => f[i]) }, { duration: PULL_FOR, at: PULL, ease: 'linear' }])
         })
         // speed streaks trail the head while it flies, then vanish
@@ -253,8 +251,10 @@ function Sequence() {
         seq.push([`[data-thwip="${s}"]`, { opacity: [0, 1, 1, 0], scale: [0.3, 1.2, 1, 1.05] }, { duration: 0.6, at: shot.at, times: [0, 0.2, 0.7, 1] }])
         seq.push(['[data-stage]', { x: [0, -6 * shot.side, 3 * shot.side, 0], y: [0, 5, -2, 0] }, { duration: 0.2, at: shot.at + FLY }])
       })
-      // the yank: both webs go tight and pull the name towards the camera for a beat
-      seq.push(['[data-stage]', { scale: [1, 1.07, 0.97, 1] }, { duration: 0.3, at: YANK, ease: 'easeOut' }])
+      // the tug: one hard jerk towards the camera that holds, no bounce back, then the strain hums
+      // through the taut webs until the pull
+      seq.push(['[data-stage]', { scale: [1, TUG] }, { duration: 0.1, at: YANK, ease: [0.2, 0.9, 0.3, 1] }])
+      seq.push(['[data-stage]', { x: [0, 1.5, -1.5, 1.2, -1.2, 1, -1, 0], y: [0, -1, 1, -1, 1, -0.5, 0.5, 0] }, { duration: PULL - YANK - 0.1, at: YANK + 0.1, ease: 'linear' }])
       // then the real pull: the webs reel the name in at the camera, into the rush through the web sheets
       seq.push(['[data-stage]', { scale: PULL_SCALE }, { duration: PULL_FOR, at: PULL, ease: 'linear' }])
       // (start values are SVG attributes, not inline styles, so these animations can override them)
