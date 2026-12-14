@@ -1,7 +1,7 @@
 import { Suspense, lazy } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, type Variants } from 'motion/react'
-import { ArrowRight, ArrowUpRight, FileText, Star } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, FileText, GitPullRequest, Star } from 'lucide-react'
 import PageTransition from '../components/PageTransition'
 import ProjectCover from '../components/ProjectCover'
 import WebMark from '../components/WebMark'
@@ -146,6 +146,54 @@ function Featured() {
   )
 }
 
+function OpenSource() {
+  if (about.openSource.length === 0) return null
+  return (
+    <section aria-labelledby="opensource" className="mx-auto max-w-7xl px-4 pt-24 md:px-8 md:pt-32">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <h2 id="opensource" className="font-display misprint text-5xl md:text-7xl">
+          Merged upstream
+        </h2>
+        <Link to="/about" className="group flex items-center gap-2 font-semibold text-paper-dim transition-colors hover:text-paper">
+          More on the about page
+          <ArrowRight size={18} aria-hidden className="transition-transform group-hover:translate-x-1" />
+        </Link>
+      </div>
+
+      <div className="mt-12 grid gap-8">
+        {about.openSource.map((o) => (
+          <motion.article
+            key={o.link}
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.3 }}
+            transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+            className="panel panel-web grid gap-8 p-6 md:grid-cols-[1fr_2fr] md:p-10"
+          >
+            <div>
+              <span className="caption-box -rotate-1">Open source</span>
+              <h3 className="font-display misprint mt-5 text-5xl">{o.project}</h3>
+              <p className="mt-2 font-semibold">{o.what}</p>
+              <p className="text-paper-dim">{o.period}</p>
+              <a href={o.link} target="_blank" rel="noreferrer" className="btn btn-hero sense mt-5">
+                <GitPullRequest size={18} aria-hidden /> {o.linkLabel}
+              </a>
+            </div>
+            <ul className="space-y-4 self-center">
+              {o.points.map((pt) => (
+                <li key={pt} className="relative pl-7 leading-relaxed">
+                  <WebMark className="absolute left-0 top-1 h-4 w-4 text-hero" strokeWidth={6} />
+                  {pt}
+                </li>
+              ))}
+            </ul>
+          </motion.article>
+        ))}
+      </div>
+    </section>
+  )
+}
+
 function GitHubPulse() {
   const { repos, live, user, languages } = useRepos()
   const recent = repos.slice(0, 6)
@@ -251,6 +299,7 @@ export default function Home() {
     <PageTransition title="Suhas Choudary | AI engineer and full stack developer">
       <Hero />
       <Featured />
+      <OpenSource />
       <GitHubPulse />
       <Signal />
     </PageTransition>
